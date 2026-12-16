@@ -34,6 +34,7 @@
     "next-intl": "^4.9.2",
     "react": "^18.3.0",
     "react-dom": "^18.3.0",
+    "read-excel-file": "^9.3.29",
     "recharts": "^2.14.0",
     "tailwind-merge": "^2.5.0",
     "three": "^0.184.0",

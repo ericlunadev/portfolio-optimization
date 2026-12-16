@@ -6,7 +6,8 @@ import { authMiddleware } from "../../middleware/auth.js";
 import { resolveAdvisorConfig } from "../../lib/advisor.js";
 
 // The product switches the client needs before it renders anything: whether
-// Academia exists for this tenant, and whether the advisor CTA does.
+// Academia exists for this tenant, whether the advisor CTA does, and whether
+// the asset form offers to import the broker's account statement.
 //
 // This is the smallest honest mechanism, not the final one. PLAN Phase 1 builds
 // host-based tenant resolution in `apps/web/src/middleware.ts` and a tenant
@@ -29,7 +30,7 @@ app.get("/settings", async (c) => {
   const [settings, org, advisor] = await Promise.all([
     db.query.organizationSettings.findFirst({
       where: eq(organizationSettings.organizationId, organizationId),
-      columns: { academiaEnabled: true },
+      columns: { academiaEnabled: true, holdingsImportEnabled: true },
     }),
     db.query.organization.findFirst({
       where: eq(organization.id, organizationId),
@@ -40,6 +41,7 @@ app.get("/settings", async (c) => {
 
   return c.json({
     academiaEnabled: settings?.academiaEnabled ?? ACADEMIA_ENABLED_FALLBACK,
+    holdingsImportEnabled: settings?.holdingsImportEnabled ?? false,
     advisor: {
       mode: advisor.mode,
       bookable: advisor.bookable,

@@ -21,6 +21,8 @@ export type AdvisorSettings = {
 
 export type OrgSettings = {
   academiaEnabled: boolean;
+  /** Whether the asset form offers to load positions from a broker statement. */
+  holdingsImportEnabled: boolean;
   advisor: AdvisorSettings;
 };
 
@@ -36,6 +38,9 @@ export type OrgSettings = {
  */
 export const ORG_SETTINGS_FALLBACK: OrgSettings = {
   academiaEnabled: true,
+  // Off until the tenant says otherwise: a card that appears and then vanishes
+  // on every other tenant's form is worse than one that arrives a fetch late.
+  holdingsImportEnabled: false,
   advisor: { mode: "off", bookable: false, costCredits: 0, providerName: null },
 };
 

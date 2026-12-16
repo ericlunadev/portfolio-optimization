@@ -24,10 +24,12 @@ type SettingsPatch = {
   advisorMode?: "off" | "platform" | "tenant";
   advisorBookingUrl?: string | null;
   advisorCostCredits?: number | null;
+  holdingsImportEnabled?: boolean;
 };
 
 type SettingsResponse = {
   academiaEnabled: boolean;
+  holdingsImportEnabled: boolean;
   advisor: {
     mode: string;
     bookable: boolean;
@@ -233,14 +235,17 @@ describe("one organization's product controls do not leak into another's", () =>
       advisorMode: "tenant",
       advisorBookingUrl: "https://cal.com/permissive/advisor",
       advisorCostCredits: 10,
+      holdingsImportEnabled: true,
     });
 
     expect(await readSettings(strict.analyst)).toEqual({
       academiaEnabled: false,
+      holdingsImportEnabled: false,
       advisor: { mode: "off", bookable: false, costCredits: 100, providerName: null },
     });
     expect(await readSettings(permissive.analyst)).toEqual({
       academiaEnabled: true,
+      holdingsImportEnabled: true,
       advisor: {
         mode: "tenant",
         bookable: true,

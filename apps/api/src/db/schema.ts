@@ -139,6 +139,12 @@ export const organizationSettings = sqliteTable("organization_settings", {
   fundAllowlist: text("fund_allowlist"), // JSON array; NULL or empty = unrestricted
   overdraftLimit: integer("overdraft_limit").notNull().default(0),
   signupGrantCredits: integer("signup_grant_credits").notNull().default(3),
+  // Whether the asset form offers to load a portfolio from the broker's account
+  // statement (the "Resumen" sheet of their holdings report). Only tenants whose
+  // back office exports that report want it; to everyone else it is noise.
+  holdingsImportEnabled: integer("holdings_import_enabled", { mode: "boolean" })
+    .notNull()
+    .default(false),
 });
 
 // ==================== FUNDS ====================
