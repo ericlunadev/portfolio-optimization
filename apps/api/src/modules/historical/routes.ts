@@ -8,6 +8,8 @@ import { db } from "../../db/index.js";
 import { organizationMember } from "../../db/schema.js";
 import { auth } from "../../lib/auth.js";
 import { getFundAllowlist, isTickerAllowed } from "../../lib/tenant-settings.js";
+import { fetchTickerPrices } from "../../lib/market-data.js";
+import { authMiddleware } from "../../middleware/auth.js";
 
 const yahooFinance = new YahooFinance();
 
@@ -98,6 +100,55 @@ historical.get(
       console.error("Yahoo Finance search error:", error);
       return c.json([]);
     }
+  }
+);
+
+// A statement import lists a dozen positions; this is a ceiling, not a target.
+const MAX_COVERAGE_TICKERS = 50;
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+// POST /api/historical/coverage - How much price history each ticker has
+//
+// Asked before a portfolio is optimized, so a position the provider cannot
+// price (Argentine sovereign bonds, a CEDEAR listed last week) is caught while
+// the user can still leave it out, not as a failed run. Behind auth, unlike
+// search: it fans out to the price provider once per ticker.
+historical.post(
+  "/coverage",
+  authMiddleware,
+  zValidator(
+    "json",
+    z.object({
+      tickers: z.array(z.string().trim().min(1).max(32)).min(1).max(MAX_COVERAGE_TICKERS),
+      period1: z.string().regex(DATE_ONLY),
+      period2: z.string().regex(DATE_ONLY),
+    })
+  ),
+  async (c) => {
+    const { tickers, period1, period2 } = c.req.valid("json");
+    const unique = [...new Set(tickers)];
+
+    let pricesByTicker: Awaited<ReturnType<typeof fetchTickerPrices>>;
+    try {
+      pricesByTicker = await fetchTickerPrices(unique, period1, period2);
+    } catch (error) {
+      // The provider being down says nothing about the tickers: the caller
+      // shows them unchecked rather than wrongly unpriceable.
+      console.error("Price coverage check failed:", error);
+      return c.json({ error: "provider_unavailable" }, 503);
+    }
+
+    return c.json({
+      coverage: unique.map((ticker) => {
+        const prices = pricesByTicker.get(ticker) ?? [];
+        return {
+          ticker,
+          points: prices.length,
+          firstDate: prices[0]?.date ?? null,
+          lastDate: prices.at(-1)?.date ?? null,
+        };
+      }),
+    });
   }
 );
 

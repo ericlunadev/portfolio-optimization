@@ -62,7 +62,8 @@ const USAGE = `Usage (from apps/api):
     --privacy-url <url> --terms-url <url>
   Optional: --accent '#1f6feb' --product-name <name> --short-name <name> \\
             --tagline <text> --font-key <key> --logo-url <url> \\
-            --logo-dark-url <url> --favicon-url <url>`;
+            --logo-dark-url <url> --favicon-url <url> \\
+            --holdings-import   (offer the broker account-statement import)`;
 
 type Options = {
   slug: string;
@@ -80,6 +81,7 @@ type Options = {
   logoUrl: string | null;
   logoDarkUrl: string | null;
   faviconUrl: string | null;
+  holdingsImportEnabled: boolean;
 };
 
 function isEmail(value: string): boolean {
@@ -142,6 +144,7 @@ function parseOptions(): Options {
       "logo-url": { type: "string" },
       "logo-dark-url": { type: "string" },
       "favicon-url": { type: "string" },
+      "holdings-import": { type: "boolean", default: false },
     },
   });
 
@@ -224,6 +227,7 @@ function parseOptions(): Options {
     logoUrl: logoUrl || null,
     logoDarkUrl: logoDarkUrl || null,
     faviconUrl: faviconUrl || null,
+    holdingsImportEnabled: values["holdings-import"] === true,
   };
 }
 
@@ -272,6 +276,7 @@ async function provision(options: Options): Promise<string> {
       fundAllowlist: null,
       overdraftLimit: 0,
       signupGrantCredits: 0,
+      holdingsImportEnabled: options.holdingsImportEnabled,
     });
 
     await tx.insert(organizationBranding).values({

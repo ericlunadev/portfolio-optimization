@@ -292,7 +292,9 @@
     "assets": "Activos",
     "submit": "Siguiente",
     "needAtLeastTwo": "Selecciona al menos 2 activos",
-    "allocationMustSumTo100": "La suma de asignaciones debe ser 100% (actual: {value}%)"
+    "allocationMustSumTo100": "La suma de asignaciones debe ser 100% (actual: {value}%)",
+    "importTitle": "Importar desde tu resumen de cuenta",
+    "importDescription": "Carga los activos y sus pesos actuales desde el reporte de tenencias de tu cuenta comitente."
   },
   "MarkowitzResults": {
     "fallbackStrategy": "Portafolio Óptimo",
@@ -715,6 +717,37 @@
       "monthOct": "Oct",
       "monthNov": "Nov",
       "monthDec": "Dic"
+    },
+    "HoldingsImport": {
+      "dropTitle": "Arrastra tu resumen de cuenta o haz clic para elegirlo",
+      "dropHelp": "El reporte de tenencias en .xlsx (o su exportación .csv). Se lee la pestaña Resumen; el archivo no sale de tu navegador.",
+      "reading": "Leyendo el resumen...",
+      "summary": "{count, plural, one {# posición} other {# posiciones}} · {total}",
+      "discard": "Descartar el resumen",
+      "colInclude": "Incluir",
+      "colAsset": "Activo",
+      "colQuantity": "Cantidad",
+      "colValue": "Valuación",
+      "colWeight": "Peso",
+      "includeAria": "Incluir {ticker} en el portafolio",
+      "statusUnpriced": "Sin precios históricos: no se puede optimizar",
+      "statusShort": "Precios desde {date}: acorta el período analizado",
+      "checking": "Verificando precios históricos...",
+      "checkFailed": "No se pudo verificar la disponibilidad de precios. Puedes cargar el portafolio igual.",
+      "reweighted": "Los pesos se recalculan sobre las posiciones incluidas ({share}% de la valuación).",
+      "cashExcluded": "Saldos en efectivo no incluidos: {cash}.",
+      "notHeld": "Sin tenencia en este resumen: {tickers}.",
+      "unpricedIncluded": "{tickers} no tiene precios históricos y hará fallar la optimización.",
+      "chooseAnother": "Elegir otro archivo",
+      "load": "Cargar {count, plural, one {# activo} other {# activos}}",
+      "loadReplacing": "Reemplazar con {count, plural, one {# activo} other {# activos}}",
+      "imported": "{count, plural, one {Se cargó # activo} other {Se cargaron # activos}} del resumen.",
+      "errors": {
+        "unreadable": "No se pudo leer el archivo. Sube el reporte de tenencias en .xlsx o .csv.",
+        "noResumenSheet": "El archivo no tiene una pestaña Resumen.",
+        "missingColumns": "La pestaña Resumen no tiene las columnas Unidad e Importe.",
+        "noHoldings": "El resumen no tiene tenencias de títulos para cargar."
+      }
     }
   },
   "Academia": {

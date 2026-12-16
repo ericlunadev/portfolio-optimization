@@ -160,7 +160,7 @@ cmd_up() {
     --product-name "Brio Valores" --short-name "Brio" \
     --tagline "Tu acceso profesional al mercado de capitales" --font-key manrope \
     --logo-url /tenants/brio/logo.svg --logo-dark-url /tenants/brio/logo-dark.svg \
-    --favicon-url /tenants/brio/favicon.svg
+    --favicon-url /tenants/brio/favicon.svg --holdings-import
   sqlite3 "$DB_FILE" "UPDATE organization_domain SET hostname = replace(hostname, '.prontofolio.com', '.localhost') WHERE hostname LIKE '%.prontofolio.com';"
   echo "✓ tenants acme (whitelabel, teal), borealis (co-branded, indigo), brio (whitelabel, orange)"
 

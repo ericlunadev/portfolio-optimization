@@ -19,6 +19,8 @@ import {
 import Link from "next/link";
 import { DateRangePicker } from "@/components/forms/DateRangePicker";
 import { AssetAllocationForm, AssetRow } from "@/components/forms/AssetAllocationForm";
+import { HoldingsImport } from "@/components/forms/HoldingsImport";
+import { useOrgSettings } from "@/hooks/useOrgSettings";
 import { ConstraintsPanel } from "@/components/forms/ConstraintsPanel";
 import * as Popover from "@radix-ui/react-popover";
 import { Info } from "lucide-react";
@@ -45,6 +47,7 @@ function NewOptimizationForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { data: session, isPending: isSessionPending } = authClient.useSession();
+  const { settings: orgSettings } = useOrgSettings();
   const isSignedIn = !!session?.user;
 
   // Restore the full form from URL query params on mount, so navigating back
@@ -906,6 +909,19 @@ function NewOptimizationForm() {
             label={t("lessonAssets")}
           />
         </div>
+
+        {orgSettings.holdingsImportEnabled && (
+          <div className="mb-4 border-b border-border pb-4 dark:border-border/50">
+            <h3 className="mb-1 text-sm font-semibold">{t("importTitle")}</h3>
+            <p className="mb-3 text-xs text-muted-foreground">{t("importDescription")}</p>
+            <HoldingsImport
+              startDate={startDate}
+              endDate={endDate}
+              replacesAssets={assets.some((asset) => asset.ticker)}
+              onImport={setAssets}
+            />
+          </div>
+        )}
 
         <div className="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-border pb-4 dark:border-border/50">
           <input

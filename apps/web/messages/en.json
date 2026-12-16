@@ -292,7 +292,9 @@
     "assets": "Assets",
     "submit": "Next",
     "needAtLeastTwo": "Select at least 2 assets",
-    "allocationMustSumTo100": "Allocations must sum to 100% (current: {value}%)"
+    "allocationMustSumTo100": "Allocations must sum to 100% (current: {value}%)",
+    "importTitle": "Import from your account statement",
+    "importDescription": "Load the assets and their current weights from your brokerage account's holdings report."
   },
   "MarkowitzResults": {
     "fallbackStrategy": "Optimal Portfolio",
@@ -715,6 +717,37 @@
       "monthOct": "Oct",
       "monthNov": "Nov",
       "monthDec": "Dec"
+    },
+    "HoldingsImport": {
+      "dropTitle": "Drag your account statement here, or click to choose it",
+      "dropHelp": "The holdings report as .xlsx (or its .csv export). The Resumen tab is read; the file never leaves your browser.",
+      "reading": "Reading the statement...",
+      "summary": "{count, plural, one {# position} other {# positions}} · {total}",
+      "discard": "Discard the statement",
+      "colInclude": "Include",
+      "colAsset": "Asset",
+      "colQuantity": "Quantity",
+      "colValue": "Value",
+      "colWeight": "Weight",
+      "includeAria": "Include {ticker} in the portfolio",
+      "statusUnpriced": "No price history: cannot be optimized",
+      "statusShort": "Prices since {date}: shortens the analysis period",
+      "checking": "Checking price history...",
+      "checkFailed": "Price availability could not be checked. You can still load the portfolio.",
+      "reweighted": "Weights are recalculated over the included positions ({share}% of the value).",
+      "cashExcluded": "Cash balances not included: {cash}.",
+      "notHeld": "Not held in this statement: {tickers}.",
+      "unpricedIncluded": "{tickers} has no price history and will make the optimization fail.",
+      "chooseAnother": "Choose another file",
+      "load": "Load {count, plural, one {# asset} other {# assets}}",
+      "loadReplacing": "Replace with {count, plural, one {# asset} other {# assets}}",
+      "imported": "Loaded {count, plural, one {# asset} other {# assets}} from the statement.",
+      "errors": {
+        "unreadable": "The file could not be read. Upload the holdings report as .xlsx or .csv.",
+        "noResumenSheet": "The file has no Resumen tab.",
+        "missingColumns": "The Resumen tab is missing the Unidad and Importe columns.",
+        "noHoldings": "The statement holds no securities to load."
+      }
     }
   },
   "Academia": {

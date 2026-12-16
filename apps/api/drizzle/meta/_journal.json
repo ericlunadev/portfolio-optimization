@@ -127,6 +127,13 @@
       "when": 1794578925580,
       "tag": "0017_sour_master_chief",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797421845669,
+      "tag": "0018_smart_wolverine",
+      "breakpoints": true
     }
   ]
 }

@@ -25,6 +25,7 @@ function settings(overrides: {
 }): OrgSettings {
   return {
     academiaEnabled: overrides.academiaEnabled ?? true,
+    holdingsImportEnabled: false,
     advisor: {
       mode: overrides.mode ?? "off",
       bookable: overrides.bookable ?? false,
@@ -46,6 +47,10 @@ describe("resolveOrgSettings", () => {
 
   it("assumes Academia is on, matching the column default and today's D2C nav", () => {
     expect(ORG_SETTINGS_FALLBACK.academiaEnabled).toBe(true);
+  });
+
+  it("assumes no statement import, which only some tenants' brokers export", () => {
+    expect(ORG_SETTINGS_FALLBACK.holdingsImportEnabled).toBe(false);
   });
 
   it("prefers the tenant's own answer once it arrives", () => {
