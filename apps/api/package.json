@@ -13,6 +13,7 @@
     "lint": "eslint src/",
     "check:wallet-drift": "tsx src/scripts/check-wallet-drift.ts",
     "seed:dev-org": "tsx src/scripts/seed-dev-org.ts",
+    "seed:billing": "tsx src/scripts/seed-billing-packages.ts",
     "repair:orphan-orgs": "tsx src/scripts/repair-orphan-orgs.ts",
     "provision:tenant": "tsx src/scripts/provision-tenant.ts",
     "db:generate": "drizzle-kit generate",
