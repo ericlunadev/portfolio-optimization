@@ -71,7 +71,7 @@ without a working webhook, nothing lands in the wallet.
 From `apps/api/`:
 
 ```bash
-pnpm tsx src/scripts/seed-billing-packages.ts
+pnpm seed:billing
 ```
 
 Inserts the three crypto rows (`pack_starter_crypto`, `pack_pro_crypto`,

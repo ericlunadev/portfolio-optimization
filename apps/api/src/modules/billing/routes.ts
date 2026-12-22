@@ -22,6 +22,7 @@ import { env } from "../../config/env.js";
 import { grantCredits, spendCredit } from "../../lib/billing/spend.js";
 import { resolveAdvisorConfig } from "../../lib/advisor.js";
 import { clientIdempotencyKey } from "../../lib/billing/metering.js";
+import { resolveTenantOrigin } from "../../lib/trusted-origins.js";
 import { getStripe, getWebhookSecret } from "./stripe.js";
 import {
   createCharge,
@@ -75,7 +76,11 @@ app.post("/webhooks/stripe", async (c) => {
 
 async function handleStripeEvent(event: Stripe.Event): Promise<void> {
   switch (event.type) {
-    case "checkout.session.completed": {
+    // Delayed payment methods (bank debits, vouchers) complete the session
+    // unpaid and settle later, as the second event. Both carry the session, and
+    // the ledger key is the session id, so receiving both still credits once.
+    case "checkout.session.completed":
+    case "checkout.session.async_payment_succeeded": {
       const session = event.data.object as Stripe.Checkout.Session;
       await fulfillCheckoutSession(session);
       return;
@@ -466,6 +471,15 @@ app.get(
   }
 );
 
+// Where the payment provider sends the buyer back: the tenant host they started
+// from, because the session cookie is host-only and any other host would show
+// them a login page after paying. Only a registered tenant origin is accepted;
+// anything else (the mobile app sends no web origin) gets FRONTEND_URL.
+async function checkoutReturnBase(request: Request): Promise<string> {
+  const origin = request.headers.get("origin");
+  return (origin && (await resolveTenantOrigin(origin))) || env.FRONTEND_URL;
+}
+
 // POST /api/billing/checkout — create a Stripe Checkout Session
 app.post(
   "/checkout",
@@ -495,12 +509,13 @@ app.post(
       throw new HTTPException(404, { message: "Package not found" });
     }
 
+    const returnBase = await checkoutReturnBase(c.req.raw);
     const paymentId = randomUUID();
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       line_items: [{ price: pkg.stripePriceId, quantity: 1 }],
-      success_url: `${env.FRONTEND_URL}/billing?status=success&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${env.FRONTEND_URL}/billing?status=cancelled`,
+      success_url: `${returnBase}/billing?status=success&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${returnBase}/billing?status=cancelled`,
       customer_email: user.email,
       // Locale follows the user's app locale; default to Spanish per CLAUDE.md.
       locale: c.req.header("Accept-Language")?.startsWith("en") ? "en" : "es",
@@ -579,6 +594,7 @@ app.post(
       throw new HTTPException(404, { message: "Package not found" });
     }
 
+    const returnBase = await checkoutReturnBase(c.req.raw);
     const paymentId = randomUUID();
     const amountUsd = (pkg.priceMinor / 100).toFixed(2);
 
@@ -593,8 +609,8 @@ app.post(
           packageId: pkg.id,
           paymentId,
         },
-        redirectUrl: `${env.FRONTEND_URL}/billing?status=success`,
-        cancelUrl: `${env.FRONTEND_URL}/billing?status=cancelled`,
+        redirectUrl: `${returnBase}/billing?status=success`,
+        cancelUrl: `${returnBase}/billing?status=cancelled`,
       });
     } catch (err) {
       console.error("[billing] Coinbase createCharge failed:", err);

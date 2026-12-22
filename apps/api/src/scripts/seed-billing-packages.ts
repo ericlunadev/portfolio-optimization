@@ -4,24 +4,19 @@
 // - Coinbase Commerce rows: pure DB inserts (Coinbase has no pre-created
 //   products — charges are dynamic at checkout time).
 //
-// Usage (from apps/api):  pnpm tsx src/scripts/seed-billing-packages.ts
+// Usage (from apps/api):  pnpm seed:billing
 //
-// Idempotent: Stripe rows skip if stripePriceId is already set; crypto rows
-// skip if the row already exists.
+// Reads STRIPE_SECRET_KEY and DATABASE_URL from the environment; it does not
+// load .env. Idempotent: a Stripe row is left alone while its price exists in
+// the account the key belongs to, and re-pointed when it does not (that is how
+// the sandbox -> live switch works). Crypto rows skip if they already exist.
 
 import { eq } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { creditPackages } from "../db/schema.js";
+import { env } from "../config/env.js";
 import { getStripe } from "../modules/billing/stripe.js";
-
-type FiatSeed = {
-  id: string;
-  name: string;
-  description: string;
-  credits: number;
-  priceMinor: number; // USD cents
-  sortOrder: number;
-};
+import { syncStripePackages } from "../modules/billing/stripe-packages.js";
 
 type CryptoSeed = {
   id: string;
@@ -29,12 +24,6 @@ type CryptoSeed = {
   priceMinor: number; // USD cents (Coinbase converts at checkout)
   sortOrder: number;
 };
-
-const FIAT_SEED: FiatSeed[] = [
-  { id: "pack_starter", name: "Starter — 10 créditos", description: "10 corridas de optimización", credits: 10, priceMinor: 500, sortOrder: 1 },
-  { id: "pack_pro", name: "Pro — 50 créditos", description: "50 corridas de optimización", credits: 50, priceMinor: 2000, sortOrder: 2 },
-  { id: "pack_power", name: "Power — 200 créditos", description: "200 corridas de optimización", credits: 200, priceMinor: 7000, sortOrder: 3 },
-];
 
 const CRYPTO_SEED: CryptoSeed[] = [
   { id: "pack_starter_crypto", credits: 10, priceMinor: 500, sortOrder: 1 },
@@ -49,54 +38,9 @@ async function seedFiat(): Promise<void> {
     return;
   }
 
-  for (const pkg of FIAT_SEED) {
-    const existing = await db.query.creditPackages.findFirst({
-      where: eq(creditPackages.id, pkg.id),
-    });
-    if (existing?.stripePriceId) {
-      console.log(`✓ ${pkg.id}: already seeded (priceId=${existing.stripePriceId}), skipping`);
-      continue;
-    }
-
-    console.log(`→ ${pkg.id}: creating Stripe Product + Price...`);
-    const product = await stripe.products.create({
-      name: pkg.name,
-      description: pkg.description,
-      metadata: { packageId: pkg.id },
-    });
-    const price = await stripe.prices.create({
-      product: product.id,
-      unit_amount: pkg.priceMinor,
-      currency: "usd",
-      metadata: { packageId: pkg.id },
-    });
-    console.log(`  product=${product.id} price=${price.id}`);
-
-    if (existing) {
-      await db
-        .update(creditPackages)
-        .set({
-          credits: pkg.credits,
-          priceMinor: pkg.priceMinor,
-          stripePriceId: price.id,
-          sortOrder: pkg.sortOrder,
-          isActive: true,
-        })
-        .where(eq(creditPackages.id, pkg.id));
-    } else {
-      await db.insert(creditPackages).values({
-        id: pkg.id,
-        credits: pkg.credits,
-        priceMinor: pkg.priceMinor,
-        currency: "USD",
-        rail: "stripe",
-        stripePriceId: price.id,
-        sortOrder: pkg.sortOrder,
-        isActive: true,
-      });
-    }
-    console.log(`✓ ${pkg.id}: seeded`);
-  }
+  const mode = env.STRIPE_SECRET_KEY?.includes("_live_") ? "LIVE" : "test";
+  console.log(`Stripe mode: ${mode}`);
+  await syncStripePackages(stripe);
 }
 
 async function seedCrypto(): Promise<void> {
