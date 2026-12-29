@@ -6,6 +6,7 @@ import { buildCovarianceMatrix } from "../../lib/math/matrix.js";
 import { correlationMatrix, normalCDF, stdDev, mean } from "../../lib/math/stats.js";
 import { defaultLookbackPeriod } from "../../lib/dates.js";
 import { fetchTickerPrices } from "../../lib/market-data.js";
+import { alignPricesByDate } from "../../lib/price-alignment.js";
 
 /**
  * The optimization itself, free of HTTP.
@@ -184,8 +185,8 @@ export async function getTickerAssumptions(tickers: string[], startDate?: string
   volatilities: number[];
   corrMatrix: number[][];
   /**
-   * Daily log returns per ticker, indexed `[asset][day]` and trimmed so every
-   * ticker covers the same days. Strategies that read the return distribution
+   * Daily log returns per ticker, indexed `[asset][day]` over the dates every
+   * ticker has a price for. Strategies that read the return distribution
    * directly rather than summarizing it — CVaR — need the raw series.
    */
   dailyReturns: number[][];
@@ -197,33 +198,18 @@ export async function getTickerAssumptions(tickers: string[], startDate?: string
     endDate || defaults.period2
   );
 
-  // Calculate daily log returns for each ticker
-  const dailyReturnsByTicker: number[][] = [];
-
-  for (const ticker of tickers) {
-    const prices = pricesByTicker.get(ticker) ?? [];
-    const returns: number[] = [];
-
-    for (let i = 1; i < prices.length; i++) {
-      returns.push(Math.log(prices[i].close / prices[i - 1].close));
-    }
-
-    dailyReturnsByTicker.push(returns);
-  }
-
-  // Find minimum common length and trim
-  let minLen = Infinity;
-  for (const returns of dailyReturnsByTicker) {
-    minLen = Math.min(minLen, returns.length);
-  }
-
-  const trimmedReturns = dailyReturnsByTicker.map((returns) => returns.slice(-minLen));
+  // Align on shared dates before taking returns, so that day t is the same
+  // interval for every ticker whatever exchange calendar it trades on.
+  const { closes } = alignPricesByDate(tickers.map((ticker) => pricesByTicker.get(ticker) ?? []));
+  const dailyReturns = closes.map((series) =>
+    series.slice(1).map((close, i) => Math.log(close / series[i]))
+  );
 
   // Calculate expected returns and volatilities (annualized from daily)
   const expectedReturns: number[] = [];
   const volatilities: number[] = [];
 
-  for (const returns of trimmedReturns) {
+  for (const returns of dailyReturns) {
     const avgDailyReturn = returns.length > 0 ? mean(returns) : 0;
     const dailyVol = returns.length > 0 ? stdDev(returns) : 0.05;
 
@@ -232,7 +218,7 @@ export async function getTickerAssumptions(tickers: string[], startDate?: string
   }
 
   // Calculate correlation matrix
-  const corrMatrix = correlationMatrix(trimmedReturns);
+  const corrMatrix = correlationMatrix(dailyReturns);
 
-  return { expectedReturns, volatilities, corrMatrix, dailyReturns: trimmedReturns };
+  return { expectedReturns, volatilities, corrMatrix, dailyReturns };
 }

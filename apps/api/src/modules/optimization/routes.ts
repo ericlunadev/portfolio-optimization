@@ -15,6 +15,7 @@ import { HTTPException } from "hono/http-exception";
 import { refusedTickers } from "../../lib/tenant-settings.js";
 import { defaultLookbackPeriod } from "../../lib/dates.js";
 import { fetchTickerPrices } from "../../lib/market-data.js";
+import { alignPricesByDate } from "../../lib/price-alignment.js";
 import {
   BENCHMARKS,
   benchmarkTickers,
@@ -420,49 +421,23 @@ optimization.post(
     const { period1, period2 } = defaultLookbackPeriod();
     const pricesByTicker = await fetchTickerPrices(tickers, period1, period2);
 
-    // Find common dates
-    const allDates = new Set<string>();
-    for (const prices of pricesByTicker.values()) {
-      for (const p of prices) {
-        allDates.add(p.date);
-      }
-    }
-    const dates = Array.from(allDates).sort();
+    // Only dates every priced ticker shares: on a day one market is closed the
+    // others would otherwise move alone. A ticker with no prices at all is left
+    // out of the alignment and stays flat at 0, rather than emptying the chart.
+    const priced = tickers.filter((ticker) => (pricesByTicker.get(ticker)?.length ?? 0) > 0);
+    const { dates, closes } = alignPricesByDate(
+      priced.map((ticker) => pricesByTicker.get(ticker)!)
+    );
 
-    // Calculate cumulative returns
-    const tickerReturns: Map<string, number[]> = new Map();
-    const portfolioReturns: number[] = [];
-
-    // Get initial values
-    const initialValues = new Map<string, number>();
-    for (const [ticker, prices] of pricesByTicker) {
-      if (prices.length > 0) {
-        initialValues.set(ticker, prices[0].close);
-      }
-    }
-
-    for (const date of dates) {
-      let portfolioCumRet = 0;
-
-      for (let i = 0; i < tickers.length; i++) {
-        const ticker = tickers[i];
-        const prices = pricesByTicker.get(ticker) ?? [];
-        const priceOnDate = prices.find((p) => p.date === date);
-        const firstPrice = initialValues.get(ticker) ?? 1;
-        const currentPrice = priceOnDate?.close ?? firstPrice;
-
-        const cumRet = currentPrice / firstPrice - 1;
-
-        if (!tickerReturns.has(ticker)) {
-          tickerReturns.set(ticker, []);
-        }
-        tickerReturns.get(ticker)!.push(cumRet);
-
-        portfolioCumRet += weights[i] * cumRet;
-      }
-
-      portfolioReturns.push(portfolioCumRet);
-    }
+    const tickerReturns = new Map(
+      priced.map((ticker, i) => [ticker, closes[i].map((close) => close / closes[i][0] - 1)])
+    );
+    const portfolioReturns = dates.map((_, day) =>
+      tickers.reduce(
+        (total, ticker, i) => total + weights[i] * (tickerReturns.get(ticker)?.[day] ?? 0),
+        0
+      )
+    );
 
     const series = [
       ...tickers.map((ticker) => ({
